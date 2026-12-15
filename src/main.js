@@ -94,10 +94,41 @@ app.innerHTML = `
         <div id="tool-list" class="tool-grid"></div>
         <div class="catalog-more" hidden><button type="button" class="secondary" data-more>Show more tools ${icon('down', 16)}</button></div>
       </section>
-      <aside class="privacy-strip" id="privacy" aria-label="Privacy information" tabindex="-1">
+      <aside class="privacy-strip" id="privacy-note" aria-label="Privacy information">
         <span class="privacy-mark">${icon('lock', 17)}</span>
         <div><strong>Your files stay in this browser.</strong><p>Background removal and transcription may download models on first use. Theme, favorites, and recent tool IDs are saved on this device.</p></div>
       </aside>
+      <section id="privacy-page" class="privacy-page" aria-labelledby="privacy-title" hidden>
+        <h1 id="privacy-title" tabindex="-1">Privacy</h1>
+        <p class="privacy-lede">What Ravenfiles does with your files, and the small amount of data it keeps in your browser.</p>
+        <section>
+          <h2>Your files stay on your device</h2>
+          <p>Every tool runs in your browser with JavaScript, WebAssembly, and Web Workers. Ravenfiles has no upload endpoint, so the contents of the files you open are never sent to a server.</p>
+        </section>
+        <section>
+          <h2>Model downloads</h2>
+          <p>Background removal and transcription download public model files from Hugging Face the first time you use them. Those requests carry no file content. Your file is processed locally after the model loads. OCR language data and PDF assets ship with the site.</p>
+        </section>
+        <section>
+          <h2>What is stored in your browser</h2>
+          <p>Ravenfiles saves these values in <code>localStorage</code>:</p>
+          <ul>
+            <li>Your theme choice.</li>
+            <li>Favorite tool IDs.</li>
+            <li>Recent tool IDs.</li>
+          </ul>
+          <p>File contents, file names, and results are never stored there. The site has no accounts or cookies, and it loads no analytics or tracking scripts.</p>
+        </section>
+        <section>
+          <h2>Network metadata</h2>
+          <p>GitHub Pages hosts this site, so GitHub receives standard connection data such as your IP address and browser version, as it would for any page it serves. Hugging Face receives the model download requests described above. Neither is connected to the files you process.</p>
+        </section>
+        <section>
+          <h2>Deleting stored data</h2>
+          <p>Clear site data for this site in your browser settings to remove the saved theme, favorites, and recent tools. Files you have already downloaded remain wherever you saved them.</p>
+        </section>
+        <button type="button" class="secondary" data-close-privacy>Back to tools</button>
+      </section>
       <footer class="footer">
         <span>Ravenfiles</span>
         <div><button type="button" class="footer-privacy" data-privacy>Privacy details</button><span>Quick access</span>${quick.map(id => `<button type="button" data-tool="${id}">${byId.get(id).name}</button>`).join('')}</div>
@@ -149,7 +180,10 @@ let title = document.querySelector('#catalog-title');
 const list = document.querySelector('#tool-list');
 const more = document.querySelector('.catalog-more');
 const home = document.querySelector('#home');
-const privacy = document.querySelector('#privacy');
+const privacy = document.querySelector('#privacy-note');
+const privacyPage = document.querySelector('#privacy-page');
+const privacyTitle = document.querySelector('#privacy-title');
+let privacyTrigger;
 const filters = document.querySelector('#category-filters');
 const sidebar = document.querySelector('#sidebar');
 const menu = document.querySelector('.menu-button');
@@ -228,9 +262,44 @@ mobile.addEventListener('change', () => syncMenu());
 syncMenu();
 syncTheme();
 renderCatalog();
+if (location.hash === '#privacy') openPrivacy({ push: false, focus: false });
 if (/Mac/i.test(navigator.platform)) document.querySelector('#key-hint').textContent = '⌘ K';
 
+function openPrivacy({ push = true, focus = true } = {}) {
+  if (!privacyPage.hidden) return;
+  privacyTrigger = document.activeElement === document.body ? null : document.activeElement;
+  home.hidden = true;
+  catalog.hidden = true;
+  privacy.hidden = true;
+  privacyPage.hidden = false;
+  document.querySelector('#crumb').textContent = 'Privacy';
+  if (push) history.pushState({ privacy: true }, '', '#privacy');
+  if (focus) privacyTitle.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function closePrivacy({ useHistory = true, restoreFocus = true } = {}) {
+  if (privacyPage.hidden) return;
+  privacyPage.hidden = true;
+  catalog.hidden = false;
+  renderCatalog();
+  if (useHistory) {
+    if (history.state?.privacy) history.back();
+    else history.replaceState(null, '', location.pathname + location.search);
+  }
+  if (restoreFocus) {
+    const target = privacyTrigger?.isConnected ? privacyTrigger : document.querySelector('.footer-privacy');
+    target?.focus({ preventScroll: true });
+  }
+}
+
+window.addEventListener('popstate', () => {
+  if (location.hash === '#privacy') openPrivacy({ push: false });
+  else closePrivacy({ useHistory: false });
+});
+
 function setView(next, { fromFilter = false, scroll = true } = {}) {
+  if (!privacyPage.hidden) closePrivacy({ restoreFocus: false });
   const changed = next !== view;
   const wasOverview = !home.hidden;
   view = next;
@@ -378,10 +447,10 @@ app.addEventListener('click', event => {
     title.focus({ preventScroll: true });
     catalog.scrollIntoView({ block: 'start', behavior: motion.matches ? 'smooth' : 'instant' });
   } else if (target.hasAttribute('data-privacy')) {
-    syncMenu(false);
-    if (privacy.hidden) setView('all', { scroll: false });
-    privacy.focus({ preventScroll: true });
-    privacy.scrollIntoView({ block: 'center', behavior: motion.matches ? 'smooth' : 'instant' });
+    syncMenu(false, mobile.matches);
+    openPrivacy();
+  } else if (target.hasAttribute('data-close-privacy')) {
+    closePrivacy();
   } else if (target.hasAttribute('data-more')) {
     const firstNewIndex = limit;
     const nextTools = matches.slice(firstNewIndex, firstNewIndex + pageSize);
