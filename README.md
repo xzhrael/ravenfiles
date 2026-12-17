@@ -2,23 +2,6 @@
 
 Ravenfiles is a file toolkit for PDFs, images, video, audio, and archives. The catalog includes separate entries for supported conversion pairs and common resize, crop, and media presets.
 
-```sh
-npm ci
-npm run dev
-```
-
-For a production build, run `npm run build`. Serve `dist/` via HTTPS or preview it locally with `npm run preview`.
-
-## GitHub Pages
-
-This repository is ready for GitHub Pages:
-
-1. Push the repository to GitHub with a `main` branch.
-2. Open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to `main`, or run **Deploy Ravenfiles to GitHub Pages** from the Actions tab.
-
-The Vite build uses relative asset URLs, so it works both at a custom domain and at `https://<user>.github.io/<repository>/`.
-
 ## Privacy model
 
 Ravenfiles is a static, client-only application. It has no API route, database, analytics script, upload endpoint, or server-side file processing. PDF, image, archive, audio, and video bytes stay in the browser and are handled with browser APIs, WebAssembly, and Web Workers.
